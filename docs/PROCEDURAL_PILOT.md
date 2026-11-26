@@ -43,4 +43,4 @@ LaMa 和 SDXL Inpainting 在 60 幅画作上完成 300 次补全，零失败。�
 ## 适用范围
 
 - 此次比较限于一个馆藏、中心区域约 5% 的程序缺失、512×512 的共用分辨率和固定推理配置。SDXL 公开模型卡的训练分辨率为 1024×1024。两幅纸本水墨裁片保留部分装裱背景，中央目标区域在纸面上。分组还伴随作品内容、技法、年代和成像条件的差异。[SDXL 模型卡](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1)
-- 按 ARTeFACT 像素标注核查，画布组含局部材料缺失的作品最多 5 件，木质基底组最多 1 件，且技法与逐件许可仍待核实。真实来源的差中差及真实轮廓下的排序反转仍待具备相应供体后再测。[供体核查](../literature/audit-of-claude-v1.md#artefact-样本与许可)
+- 按 ARTeFACT 像素标注核查，画布组含局部材料缺失的作品最多 5 件，木质基底组最多 1 件，且技法与逐件许可仍待核实。真实来源的差中差及真实轮廓下的排序反转仍待具备相应供体后再测。[供体核查](https://github.com/Casey-sketch-cyber/wei-xiong-ai3d-research/blob/704e0dae0f792bb00fcc9e383e3a569ebfd0a3c2/literature/audit-of-claude-v1.md#artefact-样本与许可)

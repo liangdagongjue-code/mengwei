@@ -164,4 +164,4 @@ python -B experiments/prepare_aic_replication.py prepare --data-dir "$AIC_DATA" 
 
 ## 论文配图与全量原掩码对照
 
-两馆论文图由 `make_paper_figures.py` 读取已核验的实验档案，在数据盘生成五张图和哈希清单。克利夫兰全量原掩码对照在独立目录运行 `native-main-unexpanded-diffusion`，以已归档共享扩张组作配对参照。推理记录带 Git 提交、工作区状态和代码摘要。 [配图与产物](paper/FIGURES.md) · [原掩码结果](NATIVE_APERTURE.md) · [运行命令与溯源字段](RUN_PROVENANCE.md)
+两馆论文图由 `make_paper_figures.py` 读取已核验的实验档案，在数据盘生成五张图和哈希清单。克利夫兰全量原掩码对照在独立目录运行 `native-main-unexpanded-diffusion`，以已归档共享扩张组作配对参照。推理记录带 Git 提交、工作区状态和代码摘要。 [配图与产物](https://github.com/Casey-sketch-cyber/wei-xiong-ai3d-research/blob/704e0dae0f792bb00fcc9e383e3a569ebfd0a3c2/docs/paper/FIGURES.md) · [原掩码结果](NATIVE_APERTURE.md) · [运行命令与溯源字段](RUN_PROVENANCE.md)

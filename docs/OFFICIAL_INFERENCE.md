@@ -70,7 +70,7 @@
 | MAT | 作者 Places 512 的示例从原生 `G_ema` 加载，`truncation_psi=1`，默认 `noise_mode=const`。官方批处理先以 240 初始化随机状态，再按顺序为各图生成潜向量。 | 使用 IOPaint 发布的 state dict 和同版 Places 512 网络、截断系数 1。服务器检查该 state dict 无 `noise_const` 或 `noise_strength` 键，因此关闭解码器的显式噪声。潜向量和 dropout 按条件用固定种子，以便配对。[作者固定版脚本](https://github.com/fenglinglwb/MAT/blob/d273d891ecdad2e1df106516423a75bc45b2d800/generate_image.py#L60-L150) |
 | LaMa | 作者普通推理将 RGB 归一化为浮点，遮挡洞内、补齐到 8 的倍数，然后合成原图。高分辨率迭代 refinement 是可选设置。 | 沿用 IOPaint TorchScript，在 512 裁片执行普通推理，与作者原生权重的逐张数值等价性尚未核验。[作者固定版脚本](https://github.com/advimman/lama/blob/786f5936b27fb3dacd2b1ad799e4de968ea697e7/bin/predict.py) · [作者默认配置](https://github.com/advimman/lama/blob/786f5936b27fb3dacd2b1ad799e4de968ea697e7/configs/prediction/default.yaml) |
 
-本轮先处理 SDXL 的模型卡差异。若需要进一步比较 PowerPaint 的任务词，只改正向 A/B 为 `P_ctxt` 可单独检验自由文本的影响。MAT 的常量噪声对照需要能恢复噪声路径的作者 Places 512 发布权重。[决策记录](DECISIONS.md)
+本轮先处理 SDXL 的模型卡差异。若需要进一步比较 PowerPaint 的任务词，只改正向 A/B 为 `P_ctxt` 可单独检验自由文本的影响。MAT 的常量噪声对照需要能恢复噪声路径的作者 Places 512 发布权重。[决策记录](https://github.com/Casey-sketch-cyber/wei-xiong-ai3d-research/blob/704e0dae0f792bb00fcc9e383e3a569ebfd0a3c2/docs/DECISIONS.md)
 
 ## 产物与核验
 

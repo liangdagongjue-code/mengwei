@@ -2,7 +2,7 @@
 
 - 版本：v1.2，Codex，2026-11-19
 - 状态：程序掩码[原尺度主实验](NATIVE_MAIN.md)覆盖四组各 15 幅。前序记录见[潜空间掩码修正](LATENT_ALIGNMENT.md)、[模型卡设置对照](OFFICIAL_INFERENCE.md)及[预填充颜色对照](SDXL_PREFILL.md)。本页记录各轮在推理前固定的方案。
-- 依据：[文献树 v1](literature-tree/literature-tree-v1.md)及其[核查](../literature/audit-of-claude-v1.md)
+- 依据：[文献树 v1](https://github.com/Casey-sketch-cyber/wei-xiong-ai3d-research/blob/704e0dae0f792bb00fcc9e383e3a569ebfd0a3c2/docs/literature-tree/literature-tree-v1.md)及其[核查](https://github.com/Casey-sketch-cyber/wei-xiong-ai3d-research/blob/704e0dae0f792bb00fcc9e383e3a569ebfd0a3c2/literature/audit-of-claude-v1.md)
 - 约束：单张 RTX 3090（24 GB），以短周期的评测论文为目标。使用开放许可的画作，不微调模型，使用基于原图和已知扰动的自动指标。
 
 ## 一句话价值
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- |
 | Controlled-300 | 35 幅作品已有形状或摆位的稳健性对照。同一作品、同一掩码家族内的五种变体像素面积相同。主研究按肖像、风景等视觉类别分组。 | 两项区别是把同画材、同基底的真实形状来源纳入成对对照，以及按技法与基底分层报告。 | 2026 年 10 月硕士研究档案，Zenodo 类型为 Software，未见同行评审的论文版本。[研究档案](https://zenodo.org/records/23092185) · [作者方法记录 §3](https://github.com/Rahul-DS25M008/painting_restoration_eval/blob/main/docs/methodology_notes.md) |
 | Imagest | 提出新模型，以 100 幅带人工损伤的名画比较该方法与四个基线，表 2 汇总指标。 | 比较固定的现成模型，并按作品的技法和基底报告结果。 | 期刊论文。[原文表 2](https://www.nature.com/articles/s40494-025-02167-y/tables/2?error=cookies_not_supported) |
-| InkRenew、薛文喆等、Shao 等 | 已有真实轮廓模拟古画缺损的例子，也有针对壁画形态的模拟和配对量化。 | 把来源纳入配对实验，固定完好原图、落点、面积和推理配置，验证现成模型的相对表现。 | [InkRenew 图 5 与 DOI 核查](../literature/audit-of-claude-v1.md#inkrenew-书目与图注核查) · [薛文喆等](https://xdxbzk.nwu.edu.cn/zh/article/doi/10.16152/j.cnki.xdxbzr.2025-01-013/) · [Shao 等会议原文](https://openaccess.thecvf.com/content/ICCV2023/papers/Shao_Building_Bridge_Across_the_Time_Disruption_and_Restoration_of_Murals_ICCV_2023_paper.pdf) |
+| InkRenew、薛文喆等、Shao 等 | 已有真实轮廓模拟古画缺损的例子，也有针对壁画形态的模拟和配对量化。 | 把来源纳入配对实验，固定完好原图、落点、面积和推理配置，验证现成模型的相对表现。 | [InkRenew 图 5 与 DOI 核查](https://github.com/Casey-sketch-cyber/wei-xiong-ai3d-research/blob/704e0dae0f792bb00fcc9e383e3a569ebfd0a3c2/literature/audit-of-claude-v1.md#inkrenew-书目与图注核查) · [薛文喆等](https://xdxbzk.nwu.edu.cn/zh/article/doi/10.16152/j.cnki.xdxbzr.2025-01-013/) · [Shao 等会议原文](https://openaccess.thecvf.com/content/ICCV2023/papers/Shao_Building_Bridge_Across_the_Time_Disruption_and_Restoration_of_Murals_ICCV_2023_paper.pdf) |
 | MAPGR、ASUKA、HalluGen | 已有画作语义幻觉分析及通用的局部全参考代理指标。 | 在画作上用已知语义修改、纹理变化和色偏检查代理指标的有效范围。 | [MAPGR 期刊原文](https://www.nature.com/articles/s40494-026-02607-3) · [ASUKA 会议原文](https://openaccess.thecvf.com/content/CVPR2025/papers/Wang_Towards_Enhanced_Image_Inpainting_Mitigating_Unwanted_Object_Insertion_and_Preserving_CVPR_2025_paper.pdf) · [HalluGen 会议原文](https://openaccess.thecvf.com/content/CVPR2026/papers/Kim_HalluGen_Synthesizing_Realistic_and_Controllable_Hallucinations_for_Evaluating_Image_Restoration_CVPR_2026_paper.pdf) |
 
 ## 候选比较
