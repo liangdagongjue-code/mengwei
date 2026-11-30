@@ -1,52 +1,52 @@
-# 架构说明
+# Architecture
 
-当前实现了先导的程序掩码分层部分。实验以固定的作品、掩码和模型版本为输入，保留每幅作品的多种子输出和自动评分。
+The pilot's procedural-mask stratification is currently implemented. The experiments use fixed artworks, masks, and model versions as inputs, and retain outputs for multiple seeds and automated scores for each artwork.
 
-## 目录结构
+## Directory structure
 
 ```
 README.md
-AGENTS.md                      所有 AI 的工作说明
-CLAUDE.md                      指向 AGENTS.md
+AGENTS.md                      Working instructions for all AI assistants
+CLAUDE.md                      Points to AGENTS.md
 docs/
   literature-tree/
-    literature-tree-v1.md      文献树 v1（Claude 起草，只读）
+    literature-tree-v1.md      Literature tree v1 (drafted by Claude, read-only)
   ARCHITECTURE.md
   PROGRESS.md
   DECISIONS.md
 literature/
-  search-log.md                检索记录（只追加）
-  papers.csv                   文献表
+  search-log.md                Search log (append-only)
+  papers.csv                   Bibliography
 experiments/
-  prepare_artworks.py          从馆方 API 核实许可、采集图像和编制清单
-  models.py                    LaMa 和扩散补全模型的加载及推理
-  run_pilot.py                 裁片、掩码、推理、评分及作品级分析
-  run_followup.py              SDXL 敏感性和原尺度裁片先导
-  patch_design.py              原像素取样与三类两档程序掩码
-  additional_models.py        固定版本的 MAT 与 PowerPaint v1 适配
-  diagnostic_metrics.py       掩码色差和局部 DISTS 追算
-  analyze_followup.py         追加实验的同作品配对与分层汇总
-  latent_mask_diagnostic.py   用旧输出诊断网格漏覆盖及分区亮度
-  latent_aligned.py           扩张输入掩码并在原洞上合成
-  run_latent_aligned.py       六组对齐重跑及共享输入对照
-  analyze_aligned.py          修正前后同种子配对和四模型完整案例汇总
-  analyze_official.py         SDXL 模型卡参数的同尺寸配对、分辨率及模型比较
-  verify_official.py          核验模型卡运行产物及配对亮度偏移
-  analyze_prefill.py         核验三种预填充的逐图配对并汇总作品级指标
-  analyze_native_main.py     核验原尺度主实验、拦截分母和作品级模型配对
+  prepare_artworks.py          Verify licenses through the museum API, collect images, and build the manifest
+  models.py                    Loading and inference for LaMa and diffusion inpainting models
+  run_pilot.py                 Crops, masks, inference, scoring, and artwork-level analysis
+  run_followup.py              SDXL sensitivity analysis and the native-scale crop pilot
+  patch_design.py              Sampling at native pixel scale and procedural masks of three types and two area levels
+  additional_models.py        Adapters for pinned versions of MAT and PowerPaint v1
+  diagnostic_metrics.py       Post-hoc computation of masked color differences and local DISTS
+  analyze_followup.py         Within-artwork pairing and stratified summaries for follow-up experiments
+  latent_mask_diagnostic.py   Diagnose grid undercoverage and brightness by region using old outputs
+  latent_aligned.py           Expand input masks and composite over the original holes
+  run_latent_aligned.py       Reruns with aligned masks for six arms and shared-input controls
+  analyze_aligned.py          Same-seed pairing before and after correction and four-model complete-case summaries
+  analyze_official.py         Same-size pairing, resolution comparisons, and model comparisons for SDXL model-card settings
+  verify_official.py          Verify model-card run artifacts and paired brightness shifts
+  analyze_prefill.py         Verify per-image pairing for three prefills and summarize artwork-level metrics
+  analyze_native_main.py     Verify the native-scale main experiment, denominators for blocked cases, and artwork-level model pairing
 ```
 
-## 计划中的数据流（草案，待定）
+## Planned data flow (draft, to be finalized)
 
-完好的 CC0 画作 → 移植真实破损形状（ARTeFACT 等）或按画材模拟破损 → 多个开源补全模型修复 → 与原画比较（忠实度、自然度、编造度）→ 分画种、分破损的统计与作图。
+Intact CC0 paintings → transplant real damage shapes (ARTeFACT, etc.) or simulate damage by painting medium → restore with multiple open-source inpainting models → compare with the original painting (fidelity, naturalness, and degree of fabrication) → compute statistics and make plots by painting type and damage type.
 
-## 数据盘布局
+## Data disk layout
 
-在数据盘的项目目录下，`code/` 存运行代码，`data/` 存馆藏清单和输入原图，`models/` 存固定版本的模型权重，`cache/`、`venv/` 和 `tmp/` 存环境及缓存，`logs/` 存运行日志，`runs/` 存裁片、掩码、补全、评分和分析。图像和权重由数据盘管理。仓库记录代码、方法和聚合结果。
+Under the project directory on the data disk, `code/` holds the code used for runs, `data/` holds collection manifests and original input images, and `models/` holds pinned model weights. The `cache/`, `venv/`, and `tmp/` directories hold the environment and caches, `logs/` holds run logs, and `runs/` holds crops, masks, inpainted outputs, scores, and analyses. Images and weights are managed on the data disk. The repository records the code, methods, and aggregated results.
 
-## 程序掩码流程
+## Procedural-mask workflow
 
-运行前将 `TMPDIR`、`XDG_CACHE_HOME`、`HF_HOME`、`TORCH_HOME` 和 `PIP_CACHE_DIR` 指向数据盘项目子目录。使用已有 CUDA PyTorch 环境，安装 Diffusers 0.35.2 和 LPIPS 0.1.4。LaMa 使用 IOPaint 发布的 TorchScript 权重并校验 SHA-256。扩散模型的版本见 `experiments/models.py`，将相应固定版本的 FP16 Safetensors 快照预取到 `$MODELS/huggingface`。扩散推理用 25 步、CFG 7.5、strength 1.0 及固定的通用绘画修复提示。
+Before running, point `TMPDIR`, `XDG_CACHE_HOME`, `HF_HOME`, `TORCH_HOME`, and `PIP_CACHE_DIR` to subdirectories of the project on the data disk. Use the existing CUDA PyTorch environment and install Diffusers 0.35.2 and LPIPS 0.1.4. LaMa uses TorchScript weights released by IOPaint and verifies their SHA-256. For the diffusion model versions, see `experiments/models.py`. Prefetch the corresponding pinned FP16 Safetensors snapshots to `$MODELS/huggingface`. Diffusion inference uses 25 steps, CFG 7.5, strength 1.0, and a fixed generic prompt for painting restoration.
 
 ```bash
 python -B experiments/prepare_artworks.py --output "$DATA" --exclude-id cma-121867
@@ -58,11 +58,11 @@ python -B experiments/run_pilot.py run --manifest "$DATA/artworks.csv" --run-dir
 python -B experiments/run_pilot.py analyze --run-dir "$RUN" --model sdxl
 ```
 
-技术验证先在合成图上运行。先导的 `prepared.json` 固定作品分组、清单哈希、裁片和掩码哈希。按作品、模型和种子保存 PNG 和评分，重跑时复用成功记录。分析输出 `summary.json` 和作品级 `artwork_scores.csv`。本次清单在采集模型输出前审查，排除了馆方标为画作但属于木门的藏品 `cma-121867`。
+Technical verification runs first on synthetic images. The pilot's `prepared.json` fixes artwork grouping, the manifest hash, and the crop and mask hashes. Save PNGs and scores by artwork, model, and seed, reusing successful records on reruns. Analysis outputs `summary.json` and the artwork-level `artwork_scores.csv`. The manifest for this run was reviewed before model outputs were collected, and the collection object `cma-121867` was excluded because it was a wooden door despite being labeled a painting by the museum.
 
-## 追加实验
+## Follow-up experiments
 
-`run_followup.py prepare-sensitivity` 以 `--baseline` 指向初版运行目录，在新的 `--run-dir` 中冻结同一裁片和掩码。`prepare-native` 接收初版 `--manifest`，在 `--data-dir` 下载馆方原图并在新 `--run-dir` 冻结 16 幅原尺度裁片和 96 个条件。用 `smoke` 和 `run` 子命令逐个指定模型与 `--models-dir`。
+`run_followup.py prepare-sensitivity` uses `--baseline` to point to the initial run directory and freezes the same crops and masks in a new `--run-dir`. `prepare-native` takes the initial `--manifest`, downloads original images from the museum into `--data-dir`, and freezes 16 native-scale crops and 96 conditions in a new `--run-dir`. Use the `smoke` and `run` subcommands to specify each model and `--models-dir` individually.
 
 ```bash
 python -B experiments/run_followup.py prepare-sensitivity --baseline "$BASELINE" --run-dir "$SENSITIVITY"
@@ -72,13 +72,13 @@ python -B experiments/run_followup.py prepare-native --manifest "$DATA/artworks.
 python -B experiments/run_followup.py run --run-dir "$NATIVE" --models-dir "$MODELS" --model lama
 ```
 
-原尺度运行的模型名为 `lama`、`sdxl`、`mat`、`powerpaint`。MAT 另用 timm 1.0.15 和固定版作者源码，权重和代码版本见 `additional_models.py`。PowerPaint 推荐独立数据盘环境（Diffusers 0.27.0、Transformers 4.40.2、Hugging Face Hub 0.25.2 和 Accelerate 0.34.2），使用固定的作者源码与两个替换权重并验证 SHA-256。SDK 缓存继续放在 `$MODELS/huggingface`。实际加载前依次对每个可用模型运行合成图验证。
+The model names for native-scale runs are `lama`, `sdxl`, `mat`, and `powerpaint`. MAT also uses timm 1.0.15 and a pinned version of the authors' source code. See `additional_models.py` for the weights and code versions. For PowerPaint, a separate environment on the data disk is recommended (Diffusers 0.27.0, Transformers 4.40.2, Hugging Face Hub 0.25.2, and Accelerate 0.34.2). Use the pinned authors' source code and two replacement sets of weights, and verify their SHA-256. The SDK cache remains at `$MODELS/huggingface`. Verify each available model in turn on a synthetic image before loading it for the actual runs.
 
-`diagnostic_metrics.py --run-dir "$RUN" --output "$NEW_JSON"` 在输入目录之外补算诊断分，使用 scikit-image 0.25.2、DISTS-pytorch 0.1 及其固定 VGG16 权重。以 `analyze_followup.py --baseline "$BASE_SCORES" --sensitivity "$SENS_SCORES" --native "$NATIVE_SCORES" --native-plan "$NATIVE/prepared.json" --output "$SUMMARY"` 汇总。工作和数据清单相同的条件才进入同一配对分析。
+`diagnostic_metrics.py --run-dir "$RUN" --output "$NEW_JSON"` computes additional diagnostic scores outside the input directory, using scikit-image 0.25.2, DISTS-pytorch 0.1, and its pinned VGG16 weights. Summarize with `analyze_followup.py --baseline "$BASE_SCORES" --sensitivity "$SENS_SCORES" --native "$NATIVE_SCORES" --native-plan "$NATIVE/prepared.json" --output "$SUMMARY"`. Conditions enter the same paired analysis only if their artworks and data manifests match.
 
-## 潜空间网格修正
+## Latent-grid correction
 
-用 `latent_mask_diagnostic.py --run-dir "$OLD" --output "$DIAG"` 读取旧输出并记录逐输出及分条件的漏采统计。修正的 `prepare` 阶段校验并复制旧计划中的参考裁片与计分掩码，保存其哈希和新模型输入的面积。六个 `--arm` 见 `run_latent_aligned.py`。PowerPaint 继续使用独立环境。
+Use `latent_mask_diagnostic.py --run-dir "$OLD" --output "$DIAG"` to read old outputs and record statistics on missed coverage by output and by condition. The corrected `prepare` stage verifies and copies the reference crops and scoring masks from the old plan, then saves their hashes and the area of the new model inputs. See the six `--arm` options in `run_latent_aligned.py`. PowerPaint continues to use its separate environment.
 
 ```bash
 python -B -m unittest -v experiments.test_latent_aligned
@@ -88,11 +88,13 @@ python -B experiments/run_latent_aligned.py run --arm baseline --model sdxl --mo
 python -B experiments/diagnostic_metrics.py --run-dir "$ALIGNED" --output "$ALIGNED_SCORE"
 ```
 
-`analyze_aligned.py` 接收旧版、修正和共享输入的诊断评分 JSON。调用参数区分初版、敏感性和原尺度。原尺度分析另外读取旧 `prepared.json`，按画作及条件核对覆盖。
+`analyze_aligned.py` takes the diagnostic scoring JSON for the old, corrected, and shared-input runs. The arguments distinguish the initial, sensitivity, and native-scale runs. The native-scale analysis also reads the old `prepared.json` and checks coverage by artwork and condition.
 
-## SDXL 模型卡参数敏感性
+<a name="sdxl-模型卡参数敏感性"></a>
 
-在新的数据盘目录中运行 `official-baseline`、`official-1024` 和 `official-native`。三个组分别使用 `procedural-v1-qualified`、`sdxl-sensitivity-v1` 和 `native-v2` 的冻结计划。模型名分别为 `sdxl`、`sdxl_1024` 和 `sdxl`。运行计划记录模型卡三项参数，所有组用同一种子和原评分掩码。
+## Sensitivity to SDXL model-card settings
+
+Run `official-baseline`, `official-1024`, and `official-native` in a new directory on the data disk. The three arms use the frozen plans from `procedural-v1-qualified`, `sdxl-sensitivity-v1`, and `native-v2`, respectively. The corresponding model names are `sdxl`, `sdxl_1024`, and `sdxl`. The run plans record the three model-card settings. All arms use the same seed and the original scoring masks.
 
 ```bash
 python -B experiments/run_latent_aligned.py prepare --arm official-baseline --reference "$BASELINE" --run-dir "$NEW/official-baseline"
@@ -102,11 +104,13 @@ python -B experiments/diagnostic_metrics.py --run-dir "$NEW/official-baseline" -
 python -B experiments/verify_official.py --new-root "$NEW" --aligned-root "$ALIGNED_ROOT" --output "$NEW/diagnostics/verified-brightness.json"
 ```
 
-三组均补齐诊断评分后运行核验。用 `analyze_official.py --help` 确认需传入同尺寸的历史网格修正评分、三组新评分、原输入和共享输入的像素模型评分及原尺度计划。[统计口径与上游设置](OFFICIAL_INFERENCE.md)
+Run verification after diagnostic scores have been computed for all three arms. Use `analyze_official.py --help` to confirm which inputs to pass. The inputs are historical grid-corrected scores at matching sizes, new scores for the three arms, scores for pixel-space models with their original and shared inputs, and the native-scale plan. [Analysis definitions and upstream settings](OFFICIAL_INFERENCE.md)
 
-## SDXL 预填充颜色对照
+<a name="sdxl-预填充颜色对照"></a>
 
-用 `run_latent_aligned.py` 准备并运行 `gray-baseline`、`ring-baseline`、`gray-native`、`ring-native`。中心两组复用 `procedural-v1-qualified` 的计划，原尺度两组复用 `native-v2`。模型均为 `sdxl`。锁文件记录 `init_prefill` 及固定参数，实际开始和结束时间写入每组的 `run_sdxl.json`。
+## SDXL prefill color comparison
+
+Use `run_latent_aligned.py` to prepare and run `gray-baseline`, `ring-baseline`, `gray-native`, and `ring-native`. The two center-crop arms reuse the plan from `procedural-v1-qualified`, and the two native-scale arms reuse the plan from `native-v2`. All arms use `sdxl`. The lock file records `init_prefill` and the fixed settings, and the actual start and end times are written to each arm's `run_sdxl.json`.
 
 ```bash
 python -B -m unittest -v experiments.test_latent_aligned experiments.test_sdxl_prefill
@@ -115,11 +119,13 @@ python -B experiments/run_latent_aligned.py run --arm ring-native --model sdxl -
 python -B experiments/analyze_prefill.py --new-root "$PREFILL" --official-root "$OFFICIAL" --output "$PREFILL/diagnostics/prefill-summary.json"
 ```
 
-分析要求四个新组与两组历史黑色结果完整，以原洞内像素重算 MAE 和亮度偏移，并按作品配对汇总。可以传入 `--prereg-commit` 和 `--prereg-utc` 一并核对冻结方案早于实际推理。[填色对照结果](SDXL_PREFILL.md)
+The analysis requires complete results for the four new arms and the two historical black-prefill arms. It recalculates MAE and brightness shifts using the pixels inside the original holes and produces paired summaries by artwork. The `--prereg-commit` and `--prereg-utc` arguments can be supplied together to verify that the plan was frozen before actual inference. [Prefill comparison results](SDXL_PREFILL.md)
 
-## 原尺度主实验
+<a name="原尺度主实验"></a>
 
-用 `prepare-native-main` 核对注册清单摘要，按固定顺序为四组各 15 幅建立 `native-v3` 源计划。随后在三个执行目录使用同一计划。`native-main` 跑 SDXL 和 PowerPaint，`native-main-shared` 跑扩张掩码的 LaMa 和 MAT，`native-main-original` 跑原始输入掩码的 LaMa 和 MAT。PowerPaint 使用已冻结的独立环境。
+## Native-scale main experiment
+
+Use `prepare-native-main` to verify the registered manifest digest. In a fixed order, select 15 works in each of four groups to build the `native-v3` source plan. Then use the same plan across the three execution directories. `native-main` runs SDXL and PowerPaint. `native-main-shared` runs LaMa and MAT with expanded masks, and `native-main-original` runs LaMa and MAT with the original input masks. PowerPaint uses its frozen, separate environment.
 
 ```bash
 python -B experiments/run_followup.py prepare-native-main --manifest "$MANIFEST" --data-dir "$NATIVE_DATA" --run-dir "$NATIVE/prepared"
@@ -128,11 +134,11 @@ python -B experiments/run_latent_aligned.py run --arm native-main --model sdxl -
 python -B experiments/diagnostic_metrics.py --run-dir "$NATIVE/native-main" --output "$NATIVE/diagnostics/native-main.json"
 ```
 
-三路评分完成后，用 `analyze_native_main.py --help` 查看所需的源计划、三处执行目录、各组追算指标和汇总文件参数。PowerPaint 的安全失败状态应与 `failures/` 和运行计数匹配，逐图列入计划分母。运行记录带有 UTC 起止，可传入 `--prereg-commit` 与 `--prereg-utc` 核对实际顺序。[主实验报告](NATIVE_MAIN.md)
+Once scoring is complete for all three arms, use `analyze_native_main.py --help` to see the required arguments for the source plan, the three execution directories, the metrics computed afterward for each arm, and the summary file. PowerPaint safety failure statuses should match `failures/` and the run counts, with each affected image included in the planned denominator. Run records contain UTC start and end times. Supply `--prereg-commit` and `--prereg-utc` to verify the actual sequence. [Main experiment report](NATIVE_MAIN.md)
 
-## 克利夫兰复审对照
+## Cleveland review controls
 
-使用独立的数据盘目录 `$REVIEW` 并保留原来的 `$NATIVE`。运行时使用同一 GPU 和固定权重。SDXL 执行组是 `native-review-sdxl`，从 `$NATIVE/prepared` 冻结输入。PowerPaint 的 `native-review-pp-replay` 同时读取源计划和 `$NATIVE/native-main` 的失败记录，校验确切的 79 条旧拦截，使用单次执行预算。该组使用 PowerPaint 的独立环境。
+Use a separate directory on the data disk, `$REVIEW`, and retain the original `$NATIVE`. Run with the same GPU and pinned weights. The SDXL execution arm is `native-review-sdxl`, with inputs frozen from `$NATIVE/prepared`. PowerPaint's `native-review-pp-replay` reads both the source plan and failure records from `$NATIVE/native-main`, verifies the exact set of 79 prior blocks, and uses a single-execution budget. This arm uses PowerPaint's separate environment.
 
 ```bash
 python -B experiments/run_latent_aligned.py prepare --arm native-review-sdxl \
@@ -146,11 +152,11 @@ python -B experiments/run_latent_aligned.py prepare --arm native-review-pp-repla
   --models-dir "$MODELS" --run-dir "$REVIEW/native-review-pp-replay"
 ```
 
-用 `diagnostic_metrics.py` 为两组评分，再用 `analyze_native_review.py --help` 查看各档案、评分、冻结时间和输出参数。抽样检查由 `audit_native_outputs.py` 读取原主实验的冻结计划、两组评分、运行日志和已保存输出，生成四张联系表与核验 JSON。 [复审报告](NATIVE_REVIEW.md)
+Score both arms with `diagnostic_metrics.py`, then use `analyze_native_review.py --help` to see the arguments for the archives, scores, freeze times, and outputs. For the sampled checks, `audit_native_outputs.py` reads the frozen plan for the original main experiment, scores for both arms, run logs, and saved outputs, and generates four contact sheets and a verification JSON file. [Review report](NATIVE_REVIEW.md)
 
-## 芝加哥独立馆藏复现
+## Independent replication with the Chicago collection
 
-`prepare_aic_replication.py freeze` 读取固定馆方导出，先生成 `candidate-order.json` 并记录 SHA-256。使用该哈希约束后续 `acquire` 和 `prepare`。图像、逐件资格记录与许可证依据随作品清单存放在数据盘。
+`prepare_aic_replication.py freeze` reads a fixed export from the museum, first generating `candidate-order.json` and recording its SHA-256. Use that hash to constrain the subsequent `acquire` and `prepare` steps. Images, item-level eligibility records, and license evidence are stored on the data disk alongside the artwork manifest.
 
 ```bash
 python -B experiments/prepare_aic_replication.py freeze --snapshot "$CATALOG" --data-dir "$AIC_DATA" \
@@ -160,8 +166,8 @@ python -B experiments/prepare_aic_replication.py prepare --data-dir "$AIC_DATA" 
   --run-dir "$AIC_RUN/prepared"
 ```
 
-用 `run_latent_aligned.py prepare` 从同一 `$AIC_RUN/prepared` 建立 `aic-replication`、`aic-replication-shared`、`aic-replication-original`。三个目录接收的模型和对应的克利夫兰执行组一致。主比较的 PowerPaint 仍使用安全检查。评分后用 `analyze_native_main.py --cohort aic`，传入对应的三组运行与评分路径，以及 `--prereg-commit "$PREREG_COMMIT" --prereg-utc "$PREREG_UTC"`，核对冻结时间。 [独立馆藏报告](AIC_REPLICATION.md)
+Use `run_latent_aligned.py prepare` with the same `$AIC_RUN/prepared` to create `aic-replication`, `aic-replication-shared`, and `aic-replication-original`. The models assigned to the three directories match those of the corresponding Cleveland execution arms. PowerPaint still uses safety checks in the main comparison. After scoring, run `analyze_native_main.py --cohort aic` with the run and scoring paths for the three corresponding arms, and supply `--prereg-commit "$PREREG_COMMIT" --prereg-utc "$PREREG_UTC"` to verify the freeze time. [Independent collection report](AIC_REPLICATION.md)
 
-## 论文配图与全量原掩码对照
+## Paper figures and full-cohort original-mask comparison
 
-两馆论文图由 `make_paper_figures.py` 读取已核验的实验档案，在数据盘生成五张图和哈希清单。克利夫兰全量原掩码对照在独立目录运行 `native-main-unexpanded-diffusion`，以已归档共享扩张组作配对参照。推理记录带 Git 提交、工作区状态和代码摘要。 [配图与产物](https://github.com/Casey-sketch-cyber/wei-xiong-ai3d-research/blob/704e0dae0f792bb00fcc9e383e3a569ebfd0a3c2/docs/paper/FIGURES.md) · [原掩码结果](NATIVE_APERTURE.md) · [运行命令与溯源字段](RUN_PROVENANCE.md)
+For both museums, `make_paper_figures.py` reads verified experiment archives and generates five figures and a hash manifest on the data disk. The full-cohort Cleveland original-mask comparison runs `native-main-unexpanded-diffusion` in a separate directory, using the archived shared expanded-mask arm as the paired reference. Inference records include the Git commit, working-tree status, and a code digest. [Figures and artifacts](https://github.com/Casey-sketch-cyber/wei-xiong-ai3d-research/blob/704e0dae0f792bb00fcc9e383e3a569ebfd0a3c2/docs/paper/FIGURES.md) · [Original-mask results](NATIVE_APERTURE.md) · [Run commands and provenance fields](RUN_PROVENANCE.md)

@@ -1,79 +1,83 @@
-# 官方推理设置敏感性
+# Sensitivity to Official Inference Settings
 
-## 参数与配对
+## Parameters and Pairing
 
-在推理前单独提交了方案（`a7bf504dc1fa056a6cbd5946b78a1c243956675f`）。SDXL 使用相同的模型快照、Euler 调度器、画作修复提示、扩张输入掩码和原洞计分。比较组合参数 `0.99 / 8.0 / 20` 与上一轮的 `1.0 / 7.5 / 25`，按顺序分别为 strength、CFG 和请求步数。服务器用固定版 Diffusers 复算得到 19 与 25 个有效去噪步，起始时间步为 901 与 961。设为 0.99 时，VAE 编码的输入已经擦除整个扩张域。配对用同一种子 2026。两套初始化的随机数调用会有差异。[冻结协议](INNOVATION.md#pr-7-复审后的官方推理设置敏感性方案) · [固定版模型卡](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1/blob/115134f363124c53c7d878647567d04daf26e41e/README.md) · [固定版推理实现](https://github.com/huggingface/diffusers/blob/v0.35.2/src/diffusers/pipelines/stable_diffusion_xl/pipeline_stable_diffusion_xl_inpaint.py) · [调度器配置](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1/blob/115134f363124c53c7d878647567d04daf26e41e/scheduler/scheduler_config.json)
+The protocol was committed separately before inference (`a7bf504dc1fa056a6cbd5946b78a1c243956675f`). SDXL used the same model snapshot, Euler scheduler, painting-restoration prompt, expanded input masks, and original-hole scoring. The comparison used the parameter combination `0.99 / 8.0 / 20` against the previous round's `1.0 / 7.5 / 25`, in the order strength, CFG, and requested steps. Recalculation on the server with the pinned version of Diffusers gave 19 and 25 effective denoising steps, with starting timesteps of 901 and 961. With strength set to 0.99, the entire expanded region was already erased in the input encoded by the VAE. The same seed, 2026, was used for pairing. The two initialization procedures differ in their random-number calls. [Frozen protocol](INNOVATION.md#pr-7-复审后的官方推理设置敏感性方案) · [Pinned model card](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1/blob/115134f363124c53c7d878647567d04daf26e41e/README.md) · [Pinned inference implementation](https://github.com/huggingface/diffusers/blob/v0.35.2/src/diffusers/pipelines/stable_diffusion_xl/pipeline_stable_diffusion_xl_inpaint.py) · [Scheduler configuration](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1/blob/115134f363124c53c7d878647567d04daf26e41e/scheduler/scheduler_config.json)
 
-中心掩码的 60 幅在 512 和 1024 各推理一次，原尺度的 16 幅在 512 下各测试六个条件。尺寸内的比较只改上述组合。1024 将冻结受损的 512 裁片放大，再把补全缩回同一计分坐标，比较还涉及掩码扩张范围、插值及尺寸条件。原尺度总体对每件作品的六个条件等权平均，四模型共同分母受 PowerPaint 拦截影响。同遮挡范围的像素模型参考使用独立冻结的共享输入结果。
+Each of the 60 works with a center mask was run once at 512 and once at 1024, and the 16 native-scale works were each tested under six conditions at 512. Within each size, only the parameter combination above changed. At 1024, the frozen damaged 512 crop was upscaled and the completed image was resized back to the same scoring coordinates. This comparison also involved changes in mask expansion extent, interpolation, and size conditioning. Overall native-scale estimates weight the six conditions equally within each work. PowerPaint filtering affected the denominator shared across the four models. The pixel-model reference under matched occlusion used independently frozen shared-input results.
 
-对局部 LPIPS 和 DISTS 采用原掩码外接框及 8 像素边界。亮度偏移为原洞内输出减参考的平均 Rec.709 加权 sRGB 值，范围按 0–1 归一化，正值表示偏亮。置信区间按作品重抽 10,000 次，为未做多重校正的 95% 百分位区间。
+Local LPIPS and DISTS were computed on the original mask's bounding box with an 8-pixel border. The brightness shift is the mean difference between the output and the reference in Rec.709-weighted sRGB over the original hole. Values are normalized to 0–1, with a positive shift denoting a brighter output. Confidence intervals were calculated by resampling works 10,000 times and taking unadjusted 95% percentile intervals.
 
-### 黑色预填充如何进入初始化
+<a name="黑色预填充如何进入初始化"></a>
 
-固定版 SDXL 有两条图像路径。作为 `image` 传入的受损图包含整个扩张域的 RGB 0，在标准化后的 `init_image` 中为 −1。若 strength 低于 1，管线编码整张 `init_image`，Euler 调度器用 `z_img + σ·ε` 初始化。按本快照的 β 配置，t=901 时 σ 约为 8.391。首次 UNet 调用将潜变量除以 √(1+σ²)，图像潜变量的系数约为 0.118。在独立的 `masked_image` 条件路径中，洞内标准化值被置为 0。历史 strength=1.0 的初始潜变量由纯噪声生成，仍保留洞外图像条件。[初始化和条件源码](https://github.com/huggingface/diffusers/blob/v0.35.2/src/diffusers/pipelines/stable_diffusion_xl/pipeline_stable_diffusion_xl_inpaint.py) · [Euler 缩放与加噪源码](https://github.com/huggingface/diffusers/blob/v0.35.2/src/diffusers/schedulers/scheduling_euler_discrete.py) · [固定调度器配置](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1/resolve/115134f363124c53c7d878647567d04daf26e41e/scheduler/scheduler_config.json)
+### How Black Prefill Enters Initialization
 
-因此，本报告的 0.99 结果对应预先填黑的受损图。若将含有计分真值的完整原图直接传入，初始化也会编码洞内内容。0.118 是潜变量缩放系数，实际输出中的明暗及 MAE 效应需由固定参数下的填色配对测量。用途与正文口径见后续报告。[预填充颜色对照](SDXL_PREFILL.md)
+The pinned SDXL implementation has two image paths. The damaged image passed as `image` contains RGB 0 throughout the expanded region, which becomes −1 in the normalized `init_image`. When strength is below 1, the pipeline encodes all of `init_image`, and the Euler scheduler initializes the latent with `z_img + σ·ε`. Under the β configuration of this snapshot, at t=901, σ is about 8.391. The first UNet call divides the latent by √(1+σ²), giving the image latent a coefficient of about 0.118. In the separate `masked_image` conditioning path, normalized values inside the hole are set to 0. The historical setting strength=1.0 initializes the latent with pure noise while retaining image conditioning outside the hole. [Initialization and conditioning source](https://github.com/huggingface/diffusers/blob/v0.35.2/src/diffusers/pipelines/stable_diffusion_xl/pipeline_stable_diffusion_xl_inpaint.py) · [Euler scaling and noise addition source](https://github.com/huggingface/diffusers/blob/v0.35.2/src/diffusers/schedulers/scheduling_euler_discrete.py) · [Pinned scheduler configuration](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1/resolve/115134f363124c53c7d878647567d04daf26e41e/scheduler/scheduler_config.json)
 
-## 同尺寸结果
+Accordingly, the 0.99 results in this report apply to damaged images prefilled with black. Passing the intact reference image with the scoring ground truth would also encode the hole's contents during initialization. The value 0.118 is the latent scaling coefficient. The effects on brightness and MAE in the actual output need to be measured by pairing prefill colors with the parameters held fixed. See the subsequent report for its use and how it is described in the manuscript. [Prefill color comparison](SDXL_PREFILL.md)
 
-216 个计划条件全部完成。下表各变化量为模型卡参数减历史参数。中心 1024 的 strength 0.99 仅测了黑色预填充。原尺度 96 个条件全部进入 SDXL 自身的配对。中心 512 的色差和 LPIPS 下降，MAE 与 DISTS 的变化区间覆盖零。中心 1024 的 MAE、两种色差及 DISTS 均升高。原尺度 512 的 MAE、LPIPS 和两种色差下降，DISTS 差的区间覆盖零。
+<a name="同尺寸结果"></a>
 
-| 条件 | 配对作品 | MAE 历史 → 模型卡 | MAE 变化 [95% CI] | 局部 LPIPS 变化 [95% CI] | 局部 DISTS 变化 [95% CI] |
+## Within-Size Results
+
+All 216 planned conditions were completed. Changes in the tables below are model-card parameters minus historical parameters. For the 1024 center-mask condition, strength 0.99 was tested with black prefill only. All 96 native-scale conditions were included in SDXL's within-model pairing. For the 512 center-mask condition, color difference and LPIPS decreased, and the intervals for changes in MAE and DISTS included zero. For the 1024 center-mask condition, MAE, both color differences, and DISTS increased. At native-scale 512, MAE, LPIPS, and both color differences decreased, and the interval for the DISTS difference included zero.
+
+| Condition | Paired works | MAE, historical → model card | MAE change [95% CI] | Local LPIPS change [95% CI] | Local DISTS change [95% CI] |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 中心 512 | 60 | 0.2647 → 0.2342 | −0.0305 [−0.0658, 0.0030] | −0.0333 [−0.0581, −0.0088] | +0.0086 [−0.0069, 0.0246] |
-| 中心 1024 | 60 | 0.2492 → 0.3465 | +0.0974 [0.0300, 0.1603] | +0.0324 [−0.0079, 0.0717] | +0.0305 [0.0068, 0.0535] |
-| 原尺度 512 | 16 | 0.2730 → 0.1513 | −0.1217 [−0.2094, −0.0418] | −0.0841 [−0.1352, −0.0335] | −0.0092 [−0.0314, 0.0119] |
+| Center mask, 512 | 60 | 0.2647 → 0.2342 | −0.0305 [−0.0658, 0.0030] | −0.0333 [−0.0581, −0.0088] | +0.0086 [−0.0069, 0.0246] |
+| Center mask, 1024 | 60 | 0.2492 → 0.3465 | +0.0974 [0.0300, 0.1603] | +0.0324 [−0.0079, 0.0717] | +0.0305 [0.0068, 0.0535] |
+| Native-scale 512 | 16 | 0.2730 → 0.1513 | −0.1217 [−0.2094, −0.0418] | −0.0841 [−0.1352, −0.0335] | −0.0092 [−0.0314, 0.0119] |
 
-| 条件 | 掩码内逐像素平均色差 变化 [95% CI] | 掩码内平均颜色偏移 变化 [95% CI] | 有符号亮度偏移 历史 → 模型卡 | 亮度偏移变化 [95% CI] |
+| Condition | Change in mean per-pixel color difference within the mask [95% CI] | Change in mean color shift within the mask [95% CI] | Signed brightness shift, historical → model card | Brightness shift change [95% CI] |
 | --- | ---: | ---: | ---: | ---: |
-| 中心 512 | −3.43 [−6.50, −0.51] | −5.24 [−9.04, −1.56] | −0.0080 → −0.1685 | −0.1605 [−0.2052, −0.1142] |
-| 中心 1024 | +7.87 [1.93, 13.43] | +9.87 [3.27, 16.09] | +0.0697 → −0.3483 | −0.4180 [−0.4467, −0.3884] |
-| 原尺度 512 | −11.55 [−19.59, −4.12] | −14.76 [−23.06, −7.00] | +0.1117 → −0.0847 | −0.1963 [−0.2856, −0.1109] |
+| Center mask, 512 | −3.43 [−6.50, −0.51] | −5.24 [−9.04, −1.56] | −0.0080 → −0.1685 | −0.1605 [−0.2052, −0.1142] |
+| Center mask, 1024 | +7.87 [1.93, 13.43] | +9.87 [3.27, 16.09] | +0.0697 → −0.3483 | −0.4180 [−0.4467, −0.3884] |
+| Native-scale 512 | −11.55 [−19.59, −4.12] | −14.76 [−23.06, −7.00] | +0.1117 → −0.0847 | −0.1963 [−0.2856, −0.1109] |
 
-掩码内平均颜色偏移以两幅图各自的平均 Lab 计算 CIEDE2000。三组在模型卡参数下均表现为平均偏暗，1024 的偏移幅度最大。设置组合同时改变 VAE 加噪初始化、CFG 和时间表，亮度与色差差异对应整个组合。原尺度的六个条件中，5% 广片缺失的 MAE 差区间覆盖零，其余五项在模型卡组合下均下降。逐条件和画材的明细见汇总 JSON。
+The mean color shift within the mask is CIEDE2000 calculated between the two images' respective mean Lab colors. All three groups were darker on average under the model-card parameters, with the largest shift at 1024. The parameter combination simultaneously changed VAE initialization with added noise, CFG, and the timestep schedule. The brightness and color differences therefore correspond to the full combination. Among the six native-scale conditions, the MAE difference interval for 5% contiguous loss included zero, whereas MAE decreased in the other five under the model-card combination. See the summary JSON for a breakdown by condition and medium.
 
-## 分辨率和模型差
+## Resolution and Between-Model Differences
 
-中心掩码的两套参数均按同一个种子比较 1024 减 512。历史设置下，1024 降低局部 LPIPS 和 DISTS，MAE 差区间覆盖零。模型卡设置下，1024 的 MAE 上升，DISTS 仍下降，LPIPS 差区间覆盖零。在同一套参数下扩大推理尺寸，可能让不同的全参考指标朝不同方向变化。
+For both center-mask parameter sets, 1024 minus 512 was compared using the same seed. Under the historical settings, 1024 lowered local LPIPS and DISTS, and the MAE difference interval included zero. Under the model-card settings, 1024 increased MAE, DISTS still decreased, and the LPIPS difference interval included zero. Increasing the inference size with the same parameters can move different full-reference metrics in different directions.
 
-| 中心掩码 1024 减 512 | MAE 差 [95% CI] | 局部 LPIPS 差 [95% CI] | 局部 DISTS 差 [95% CI] |
+| Center mask, 1024 minus 512 | MAE difference [95% CI] | Local LPIPS difference [95% CI] | Local DISTS difference [95% CI] |
 | --- | ---: | ---: | ---: |
-| 历史参数 | −0.0156 [−0.0342, 0.0029] | −0.0728 [−0.0858, −0.0602] | −0.0503 [−0.0614, −0.0395] |
-| 模型卡参数 | +0.1123 [0.0807, 0.1442] | −0.0071 [−0.0316, 0.0176] | −0.0284 [−0.0419, −0.0141] |
+| Historical parameters | −0.0156 [−0.0342, 0.0029] | −0.0728 [−0.0858, −0.0602] | −0.0503 [−0.0614, −0.0395] |
+| Model-card parameters | +0.1123 [0.0807, 0.1442] | −0.0071 [−0.0316, 0.0176] | −0.0284 [−0.0419, −0.0141] |
 
-共享输入下，SDXL 减 LaMa 的总体 MAE 差在 512 为 +0.1541 [0.1271, 0.1851]，在 1024 为 +0.2702 [0.2239, 0.3170]。两种尺寸的四个画材组均选择 LaMa，所有组内 MAE 与 LPIPS 差区间下限均越过原规定的实用阈值。下面按作品配对给出 MAE 差，每组 15 幅。
+With shared inputs, the overall MAE difference for SDXL minus LaMa at 512 was +0.1541 [0.1271, 0.1851], and at 1024 it was +0.2702 [0.2239, 0.3170]. At both sizes, LaMa was selected in all four medium groups. In every group, the lower bounds of the MAE and LPIPS difference intervals exceeded the original practical thresholds. The MAE differences below are paired by work, with 15 works per group.
 
-| 画材组 | 512 共享输入 MAE 差 | 1024 共享输入 MAE 差 |
+| Medium group | 512 shared-input MAE difference | 1024 shared-input MAE difference |
 | --- | ---: | ---: |
-| 画布油画 | +0.1022 [0.0732, 0.1333] | +0.1265 [0.0732, 0.1847] |
-| 木质基底油画 | +0.0975 [0.0705, 0.1257] | +0.1410 [0.0882, 0.1940] |
-| 纸本水彩 | +0.1661 [0.1103, 0.2353] | +0.4012 [0.3307, 0.4723] |
-| 纸本水墨 | +0.2507 [0.1937, 0.3147] | +0.4121 [0.3486, 0.4814] |
+| Oil on canvas | +0.1022 [0.0732, 0.1333] | +0.1265 [0.0732, 0.1847] |
+| Oil on wood | +0.0975 [0.0705, 0.1257] | +0.1410 [0.0882, 0.1940] |
+| Watercolor on paper | +0.1661 [0.1103, 0.2353] | +0.4012 [0.3307, 0.4723] |
+| Ink on paper | +0.2507 [0.1937, 0.3147] | +0.4121 [0.3486, 0.4814] |
 
-原尺度有 85 个四模型共同条件，其中 12 幅作品的六个条件齐全。主比较采用 LaMa 和 MAT 的原掩码输入，共享输入采用扩张掩码。两种比较下总体 MAE 从低到高依次为 LaMa、MAT、PowerPaint、SDXL。共享遮挡时，SDXL 的 MAE 比 LaMa 高 0.1092 [0.0639, 0.1685]。PowerPaint 的分母来自此前对齐后的可用输出。
+At native scale, 85 conditions were shared by all four models, with all six conditions available for 12 works. The primary comparison uses the original input masks for LaMa and MAT, and the shared-input comparison uses expanded masks. In both comparisons, the overall MAE ranking from lowest to highest is LaMa, MAT, PowerPaint, and SDXL. Under shared occlusion, SDXL's MAE exceeded LaMa's by 0.1092 [0.0639, 0.1685]. The PowerPaint denominator comes from the available outputs after the earlier alignment.
 
-| 原尺度，12 幅完整作品 | 主比较 MAE | 共享输入 MAE | 共享输入局部 LPIPS | 共享输入局部 DISTS |
+| Native scale, 12 complete works | Primary comparison MAE | Shared-input MAE | Shared-input local LPIPS | Shared-input local DISTS |
 | --- | ---: | ---: | ---: | ---: |
 | LaMa | 0.0281 | 0.0312 | 0.0667 | 0.0439 |
 | MAT | 0.0289 | 0.0339 | 0.0733 | 0.0502 |
 | PowerPaint v1 | 0.0550 | 0.0550 | 0.1664 | 0.1437 |
-| SDXL 模型卡参数 | 0.1404 | 0.1404 | 0.4089 | 0.3331 |
+| SDXL model-card parameters | 0.1404 | 0.1404 | 0.4089 | 0.3331 |
 
-这是一项冻结裁片上的单种子敏感性实验。对论文中的 SDXL 比较，应同时注明模型卡参数、历史参数、推理尺寸和评分坐标，并按主要指标与次要指标分别解读。
+This is a single-seed sensitivity experiment on frozen crops. For the SDXL comparisons in the paper, report the model-card parameters, historical parameters, inference size, and scoring coordinates together, and interpret primary and secondary metrics separately.
 
-## 权重与上游设置核对
+## Check of Weights and Upstream Settings
 
-| 模型 | 作者来源与设置 | 本项目用于对照的设置 |
+| Model | Authors' sources and settings | Settings used for comparison in this project |
 | --- | --- | --- |
-| SDXL Inpainting | 模型卡的训练和示例尺度为 1024。示例 strength 0.99、CFG 8、20 步。作者提示 strength=1 会降低质量。 | 本轮采用示例组合，保留通用画作提示和网格对齐。1024 组采用示例推理尺寸。512 组与同尺寸的历史输出配对。[固定版模型卡](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1/blob/115134f363124c53c7d878647567d04daf26e41e/README.md) |
-| PowerPaint v1 | 论文 §4.1 的上下文补全基准以 `P_ctxt` 作正向任务词，以 `P_obj` 作负向任务词，无自由文本。固定提交的 Gradio 演示通常将短边缩到 640，默认 45 步、CFG 7.5。对象移除和外扩另有提示词及更高的 CFG 建议。 | 使用同版权重和 DDIM，正向任务词加通用修复指令，负向保留 `P_obj`，512、25 步、CFG 7.5、strength 1.0。保留冻结裁片、跨扩散模型的原先预算和安全检查，比较对应的是这一配置。[论文 §4.1](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/07554.pdf#page=10) · [固定版演示](https://github.com/open-mmlab/PowerPaint/blob/5b4c3d52291709fcec2a1870d987da693fd3549c/app.py) |
-| MAT | 作者 Places 512 的示例从原生 `G_ema` 加载，`truncation_psi=1`，默认 `noise_mode=const`。官方批处理先以 240 初始化随机状态，再按顺序为各图生成潜向量。 | 使用 IOPaint 发布的 state dict 和同版 Places 512 网络、截断系数 1。服务器检查该 state dict 无 `noise_const` 或 `noise_strength` 键，因此关闭解码器的显式噪声。潜向量和 dropout 按条件用固定种子，以便配对。[作者固定版脚本](https://github.com/fenglinglwb/MAT/blob/d273d891ecdad2e1df106516423a75bc45b2d800/generate_image.py#L60-L150) |
-| LaMa | 作者普通推理将 RGB 归一化为浮点，遮挡洞内、补齐到 8 的倍数，然后合成原图。高分辨率迭代 refinement 是可选设置。 | 沿用 IOPaint TorchScript，在 512 裁片执行普通推理，与作者原生权重的逐张数值等价性尚未核验。[作者固定版脚本](https://github.com/advimman/lama/blob/786f5936b27fb3dacd2b1ad799e4de968ea697e7/bin/predict.py) · [作者默认配置](https://github.com/advimman/lama/blob/786f5936b27fb3dacd2b1ad799e4de968ea697e7/configs/prediction/default.yaml) |
+| SDXL Inpainting | The model card uses 1024 for training and examples. The example uses strength 0.99, CFG 8, and 20 steps. The authors note that strength=1 degrades quality. | This round used the example combination with the general painting prompt and grid alignment retained. The 1024 group used the example inference size. The 512 group was paired with historical outputs at the same size. [Pinned model card](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1/blob/115134f363124c53c7d878647567d04daf26e41e/README.md) |
+| PowerPaint v1 | The contextual inpainting benchmark in §4.1 of the paper uses `P_ctxt` as the positive task token and `P_obj` as the negative task token, without free text. The Gradio demo at the pinned commit usually resizes the shorter side to 640, with defaults of 45 steps and CFG 7.5. Object removal and outpainting have separate prompts and higher recommended CFG. | We used the same version of the weights and DDIM, added a general restoration instruction to the positive task token, and retained `P_obj` as the negative token, with 512, 25 steps, CFG 7.5, and strength 1.0. The comparison applies to this configuration, which retains the frozen crops, the previous budget shared by the diffusion models, and safety checks. [Paper §4.1](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/07554.pdf#page=10) · [Pinned demo](https://github.com/open-mmlab/PowerPaint/blob/5b4c3d52291709fcec2a1870d987da693fd3549c/app.py) |
+| MAT | The authors' Places 512 example loads the native `G_ema` with `truncation_psi=1` and the default `noise_mode=const`. The official batch process first initializes the random state with 240 and then generates latent vectors for images in sequence. | We used the state dict released by IOPaint and the Places 512 network of the same version, with truncation set to 1. Server checks found that this state dict lacks the `noise_const` and `noise_strength` keys, so explicit decoder noise was disabled. Latent vectors and dropout used fixed seeds by condition for pairing. [Authors' pinned script](https://github.com/fenglinglwb/MAT/blob/d273d891ecdad2e1df106516423a75bc45b2d800/generate_image.py#L60-L150) |
+| LaMa | In the authors' standard inference, RGB values are normalized to floating point, the hole is masked, the input is padded to a multiple of 8, and the result is composited with the original image. Iterative refinement at high resolution is optional. | We kept IOPaint TorchScript for standard inference on 512 crops. Per-image numerical equivalence with the authors' native weights has yet to be checked. [Authors' pinned script](https://github.com/advimman/lama/blob/786f5936b27fb3dacd2b1ad799e4de968ea697e7/bin/predict.py) · [Authors' default configuration](https://github.com/advimman/lama/blob/786f5936b27fb3dacd2b1ad799e4de968ea697e7/configs/prediction/default.yaml) |
 
-本轮先处理 SDXL 的模型卡差异。若需要进一步比较 PowerPaint 的任务词，只改正向 A/B 为 `P_ctxt` 可单独检验自由文本的影响。MAT 的常量噪声对照需要能恢复噪声路径的作者 Places 512 发布权重。[决策记录](https://github.com/Casey-sketch-cyber/wei-xiong-ai3d-research/blob/704e0dae0f792bb00fcc9e383e3a569ebfd0a3c2/docs/DECISIONS.md)
+This round addressed the SDXL model-card differences first. If further comparison of PowerPaint task tokens is needed, changing only the positive prompt in an A/B test to `P_ctxt` would isolate the effect of free text. A constant-noise comparison for MAT requires the authors' Places 512 release weights that can restore the noise path. [Decision record](https://github.com/Casey-sketch-cyber/wei-xiong-ai3d-research/blob/704e0dae0f792bb00fcc9e383e3a569ebfd0a3c2/docs/DECISIONS.md)
 
-## 产物与核验
+## Outputs and Verification
 
-RTX 3090 的 PyTorch 峰值分配显存为 512 两组 7,354.6 MiB、1024 组 9,179.9 MiB。逐图核对 216 份新产物与冻结图像、掩码、种子、评分身份及 PNG 哈希，复算 MAE，并核对洞外像素。亮度使用的 216 份历史对照 PNG 也按上一轮逐图哈希核实。五项掩码回归测试在本地和服务器均通过。
+On the RTX 3090, PyTorch's peak allocated GPU memory for both groups at 512 was 7,354.6 MiB, and for the group at 1024 it was 9,179.9 MiB. For each of the 216 new outputs, the frozen image, mask, seed, scoring identity, and PNG hash were checked. MAE was recomputed and pixels outside the hole were checked. The 216 historical reference PNGs used for brightness were also checked individually against their hashes from the previous round. All five mask regression tests passed locally and on the server.
 
-数据盘 `runs/official-inference-20261119/` 包含三组的图像与评分。`diagnostics/official-summary.json` 的 SHA-256 为 `84e2b505cbc997e06b191eab8e74eeb3a0fca51086ad7b6cd7ec3b53024e8787`，`diagnostics/verified-brightness.json` 的 SHA-256 为 `c0832d0cbd97759abd4cb077e5c0a2538b6e07b0a4b78afe855d081e87827589`。前者含五项指标的配对汇总，后者存逐条件亮度、作品级区间和对应输入哈希。[运行说明](ARCHITECTURE.md#sdxl-模型卡参数敏感性)
+The data-disk directory `runs/official-inference-20261119/` contains the images and scores for the three groups. The SHA-256 of `diagnostics/official-summary.json` is `84e2b505cbc997e06b191eab8e74eeb3a0fca51086ad7b6cd7ec3b53024e8787`, and the SHA-256 of `diagnostics/verified-brightness.json` is `c0832d0cbd97759abd4cb077e5c0a2538b6e07b0a4b78afe855d081e87827589`. The former contains paired summaries for five metrics. The latter stores per-condition brightness, work-level intervals, and the corresponding input hashes. [Run instructions](ARCHITECTURE.md#sdxl-模型卡参数敏感性)

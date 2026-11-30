@@ -1,27 +1,27 @@
-# 推理代码的版本记录
+# Inference code version records
 
-启动模型前，`run_pilot.py` 从脚本所在目录获取 Git 和源码摘要，`run_followup.py` 与 `run_latent_aligned.py` 共用此入口。优先使用服务器数据盘上的 Git 检出目录。每次推理前确认该目录处于预定提交，数据及输出路径单独指向数据盘。
+Before starting a model, `run_pilot.py` obtains Git metadata and a source digest from the directory containing the script. `run_followup.py` and `run_latent_aligned.py` share this entry point. Prefer the Git checkout on the server's data disk. Before each inference run, confirm that the directory is at the intended commit, and point data and output paths separately to the data disk.
 
 ```bash
 git -C "$CODE" rev-parse HEAD
 git -C "$CODE" status --porcelain=v1
 ```
 
-| `code_provenance` 字段 | 来源 |
+| `code_provenance` field | Source |
 | --- | --- |
 | `git_head` | `git rev-parse HEAD` |
-| `git_dirty` | Git porcelain 状态中是否出现索引、工作树或未忽略的未跟踪条目 |
-| `git_diff_sha256` | 暂存区相对 HEAD、工作树相对暂存区的两段二进制 diff，分别在原始字节前加十进制长度和 NUL，再按顺序计算 SHA-256 |
-| `source_python_sha256` | `experiments/` 下按文件名排序的顶层普通 Python 文件，包括其中的未跟踪文件。每个 UTF-8 文件名与原始内容分别使用相同的长度前缀 |
-| `git_state` | Git 检出目录为 `checkout`，无 `.git` 的源码副本为 `source_archive`，检测不到 Git 可执行文件为 `git_executable_missing` |
+| `git_dirty` | Whether the Git porcelain status shows index entries, working-tree entries, or untracked entries that are not ignored |
+| `git_diff_sha256` | The two binary diffs, from HEAD to the index and from the index to the working tree, respectively. Prefix the raw bytes of each diff with its decimal length and a NUL, then compute SHA-256 over the result in that order. |
+| `source_python_sha256` | The top-level regular Python files under `experiments/`, sorted by file name and including untracked files among them. Apply the same length prefix separately to each UTF-8 file name and its raw contents. |
+| `git_state` | A Git checkout is `checkout`. A source copy without `.git` is `source_archive`. If no Git executable can be detected, the value is `git_executable_missing`. |
 
-差异摘要采用 `git diff --binary --no-color --no-ext-diff --no-textconv --cached HEAD --` 和 `git diff --binary --no-color --no-ext-diff --no-textconv --`。记录只保留摘要、状态与 Python 文件数。旧源码副本无可核验 Git 提交时，对应三个 Git 字段为 `null`，仍可核对实际 Python 文件的摘要。
+The diff digest uses `git diff --binary --no-color --no-ext-diff --no-textconv --cached HEAD --` and `git diff --binary --no-color --no-ext-diff --no-textconv --`. The records retain only digests, statuses, and the Python file count. When a historical source copy has no verifiable Git commit, the three corresponding Git fields are `null`, and the digest of the actual Python files can still be checked.
 
-每次调用先将记录写到 `provenance/<model>/<execution_id>.json`。`run_<model>.json` 汇总总计数并记录最近完成调用的身份。新评分用 `execution_id` 关联自己的运行记录，续跑可追踪不同批次。技术烟雾测试的 `smoke_<model>.json` 也包含 `code_provenance`。旧评分的版本证据以原有存档为准。
+Each invocation first writes the record to `provenance/<model>/<execution_id>.json`. `run_<model>.json` summarizes the total counts and records the identity of the most recently completed invocation. New scores use `execution_id` to link to their own run record, allowing distinct batches to be tracked when a run resumes. The technical smoke test's `smoke_<model>.json` also contains `code_provenance`. For version evidence for old scores, consult the original archives.
 
-## 克利夫兰未扩张扩散组
+## Cleveland diffusion arm without mask expansion
 
-以原尺度主实验的冻结目录为参考，分别用主实验的 SDXL 和 PowerPaint 环境执行。该组仍采用相同种子和模型配置。输入洞使用原计分掩码，PowerPaint 保留安全检查。收到安全拦截时，旧的失败记录和主比较的可用率口径继续适用。
+Use the frozen directory from the native-scale main experiment as the reference, and execute with the main experiment's SDXL and PowerPaint environments, respectively. This arm uses the same seed and model configuration. The input hole uses the original scoring mask, and PowerPaint retains its safety checks. When an output is blocked by a safety check, the existing failure records and the main comparison's definition of availability still apply.
 
 ```bash
 "$PYTHON" -B "$CODE/experiments/run_latent_aligned.py" prepare \
@@ -34,4 +34,4 @@ git -C "$CODE" status --porcelain=v1
   --run-dir "$UNEXPANDED" --output "$SCORES"
 ```
 
-PowerPaint 存在未输出的条件时，推理入口返回状态码 2。查阅 `failures/` 核对逐个失败原因。诊断分数与推理输出使用不同文件路径。
+When PowerPaint leaves conditions without outputs, the inference entry point returns status code 2. Check `failures/` to verify each failure reason. Diagnostic scores and inference outputs use different file paths.
