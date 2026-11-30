@@ -1,82 +1,82 @@
-# 芝加哥艺术博物馆独立馆藏复现
+# Independent replication with the Art Institute of Chicago collection
 
-## 冻结队列与数据取得
+## Frozen cohort and data acquisition
 
-克利夫兰的主队列含先导项目使用的作品。独立复现从芝加哥艺术博物馆另抽四组作品，按同一数字裁片和遮挡协议估计模型差与输出覆盖。未合并两馆的作品统计。 [克利夫兰主实验](NATIVE_MAIN.md)
+The main Cleveland cohort included artworks used in the pilot. For the independent replication, we drew four separate groups of artworks from the Art Institute of Chicago and estimated model differences and output coverage using the same digital cropping and masking protocol. Statistics for the artworks from the two museums were kept separate. [Main Cleveland experiment](NATIVE_MAIN.md)
 
-2026-11-21 01:37:04 UTC 提交冻结方案 `2cbad0279167abd2d4ad2e69d885bf155b234b74`。馆方导出包 SHA-256 为 `632d9b8796015c577ca54120a5466a8cd916ad24ff522b2650a9ef29573f7892`。候选排序于 01:41:26 UTC 完成，`candidate-order.json` SHA-256 为 `09f5e80dafe9e3154ba11a32e4128fd8cbebbceb2b7c01c77d1a712a43e67ac3`。按 SHA-256 的固定次序逐组审核权利、身份、尺寸和可取得性。每组保留 15 位不同的可辨识主作者。 [馆方数据档案](https://github.com/art-institute-of-chicago/api-data) · [冻结方案](INNOVATION.md#pr-13-复审后的核查与复现实验)
+The frozen protocol was committed at 2026-11-21 01:37:04 UTC as `2cbad0279167abd2d4ad2e69d885bf155b234b74`. The SHA-256 of the museum export package was `632d9b8796015c577ca54120a5466a8cd916ad24ff522b2650a9ef29573f7892`. Candidate ordering was completed at 01:41:26 UTC. The `candidate-order.json` SHA-256 was `09f5e80dafe9e3154ba11a32e4128fd8cbebbceb2b7c01c77d1a712a43e67ac3`. Within each group, we audited rights, identity, dimensions, and availability in the order fixed by SHA-256. Each group retained works by 15 distinct identifiable primary artists. [Museum data archive](https://github.com/art-institute-of-chicago/api-data) · [Frozen protocol](INNOVATION.md#pr-13-复审后的核查与复现实验)
 
-| 画材与基底 | 冻结候选 | 候选主作者 | 取得图像 |
+| Medium and support | Frozen candidates | Primary artists among candidates | Images acquired |
 | --- | ---: | ---: | ---: |
-| 画布油画 | 801 | 456 | 15 |
-| 木质基底油画 | 236 | 171 | 15 |
-| 纸本水彩 | 97 | 43 | 15 |
-| 纸本水墨 | 35 | 33 | 15 |
+| Oil on canvas | 801 | 456 | 15 |
+| Oil on wood | 236 | 171 | 15 |
+| Watercolor on paper | 97 | 43 | 15 |
+| Ink on paper | 35 | 33 | 15 |
 
-服务器访问馆方元数据接口收到 HTTP 403，停止该路线。之后从本机的公开接口顺序取得，两个请求之间至少间隔 1 秒，资料核验完成后转入服务器数据盘。01:44:57–01:50:01 UTC 共审查 84 个候选，入组 60 个。同组作者已入组跳过 12 个。另 11 个的 1686 档请求由馆方重定向到同图 843 档，记录状态和位置后跳过。1 个下载不满足尺寸条件。取得图像前逐件复核馆方公有领域标志、主图 ID 和媒介。作品清单 SHA-256 为 `ab5f15957cfbf9c9d61398dbe354715e93533a9659d56aaeac87d2504c992ae1`，逐件审查日志 SHA-256 为 `f9ef9fada0f04b1643d747ca74a46c75c5e58cc7ceb4582ef77c76a70fda68fa`。 [开放图像政策](https://www.artic.edu/open-access/open-access-images) · [图像档位与下载指南](https://api.artic.edu/docs/#image-sizes)
+The server received HTTP 403 from the museum's metadata endpoint, so we stopped using that route. We then retrieved records sequentially from the public API on the local machine, leaving at least 1 second between requests. After verification, we transferred the materials to the server data disk. From 01:44:57–01:50:01 UTC, we reviewed 84 candidates and included 60. We skipped 12 candidates because their artists were already represented in the same group. For another 11, requests for the 1686 rendition were redirected by the museum to the 843 rendition of the same image. We recorded the status and location and skipped them. The remaining 1 download failed the dimension requirement. Before acquiring each image, we verified the museum's public-domain flag, primary image ID, and medium. The artwork manifest SHA-256 was `ab5f15957cfbf9c9d61398dbe354715e93533a9659d56aaeac87d2504c992ae1`, and the object-by-object audit log SHA-256 was `f9ef9fada0f04b1643d747ca74a46c75c5e58cc7ceb4582ef77c76a70fda68fa`. [Open image policy](https://www.artic.edu/open-access/open-access-images) · [Image sizes and download guide](https://api.artic.edu/docs/#image-sizes)
 
-60 个图像均为馆方 1686 像素宽 JPEG。逐张直接采集 512×512 的未缩放裁片，以同一组号及位次生成裁片位置和掩码种子。每幅有三种掩码家族和两档面积。克利夫兰使用馆方全尺寸档，两馆的像素物理间距、压缩、馆藏成分和覆盖范围可有差异。
+All 60 images were 1686-pixel-wide museum JPEGs. We took an unresized 512×512 crop directly from each image, using the same group number and rank to generate crop positions and mask seeds. Each artwork had three mask families and two area levels. Cleveland used the museum's full-size rendition. Pixel spacing, compression, collection composition, and coverage may differ between the museums.
 
-馆方注明水彩作品 `aic-114337` 的水彩直接绘于纸上，纸张另贴在卡纸上。冻结的媒介筛选接受该写法，早先馆藏核查文字对复合基底的描述更严格。这里保留冻结样本，单列排除此件的探索性分析。 [馆方对象记录](https://api.artic.edu/api/v1/artworks/114337) · [馆藏筛选说明](CC0_AVAILABILITY.md)
+The museum records watercolor `aic-114337` as painted directly on paper, with the paper mounted on card. The frozen medium screen accepted that description, while the earlier collection audit used stricter language for composite supports. We retained the frozen sample here and report a separate exploratory analysis excluding this artwork. [Museum object record](https://api.artic.edu/api/v1/artworks/114337) · [Collection screening details](CC0_AVAILABILITY.md)
 
-服务器离线重算候选顺序，与冻结顺序一致，并按逐件日志确认各组前 15 个合格对象。冻结计划使用 360 个条件，SHA-256 为 `5cb6c301a0469e2f5ecf7cc0d99c9b949fd105cea6a188037d748167f4c875af`。按位次逐一对照时，两馆使用的掩码 SHA-256 相同。馆方源图与裁片 SHA-256 在两馆间均无交集。
+We recalculated the candidate order offline on the server. It matched the frozen order, and we checked the object-by-object logs to confirm the first 15 eligible objects in each group. The frozen plan used 360 conditions, with SHA-256 `5cb6c301a0469e2f5ecf7cc0d99c9b949fd105cea6a188037d748167f4c875af`. Comparing masks rank by rank confirmed that the two museums used masks with identical SHA-256 hashes. Neither the museum source images nor the crops shared any SHA-256 hashes across museums.
 
-## 可用率与主比较
+## Output availability and primary comparison
 
-四模型在共享扩张输入上各计划 360 个条件。SDXL、LaMa、MAT 均完成 360/360。PowerPaint 开启安全检查后保存 350/360，10 个拦截均有两次同种子失败记录，涉及 6 幅作品。下表分母保留全部计划案例。
+For each of the four models, we planned 360 conditions using the shared expanded inputs. SDXL, LaMa, and MAT each completed 360/360. With the PowerPaint safety checker enabled, 350/360 outputs were saved. All 10 blocks had two failure records with the same seed and involved 6 artworks. The table retains all planned cases in the denominators.
 
-| 画材与基底 | PowerPaint 可评分条件 | 可用率 | 六条件齐全作品 |
+| Medium and support | Scorable PowerPaint conditions | Availability | Artworks with all six conditions |
 | --- | ---: | ---: | ---: |
-| 画布油画 | 87 / 90 | 96.7% | 13 / 15 |
-| 木质基底油画 | 86 / 90 | 95.6% | 12 / 15 |
-| 纸本水彩 | 90 / 90 | 100% | 15 / 15 |
-| 纸本水墨 | 87 / 90 | 96.7% | 14 / 15 |
-| 总计 | 350 / 360 | 97.2% | 54 / 60 |
+| Oil on canvas | 87 / 90 | 96.7% | 13 / 15 |
+| Oil on wood | 86 / 90 | 95.6% | 12 / 15 |
+| Watercolor on paper | 90 / 90 | 100% | 15 / 15 |
+| Ink on paper | 87 / 90 | 96.7% | 14 / 15 |
+| Total | 350 / 360 | 97.2% | 54 / 60 |
 
-四模型共同有 350 个可用条件。54 幅作品的六条件齐全，共 324 个条件进入以下作品级均值。原洞 MAE 排序与克利夫兰一致，四模型的五项指标按相同参考与范围计算。 [评分定义](NATIVE_MAIN.md#样本与评分)
+The four models shared 350 available conditions. For 54 artworks, all six conditions were available, so 324 conditions contributed to the artwork-level means below. The original-hole MAE ranking matched Cleveland. All five metrics for the four models used the same reference and scoring region. [Scoring definitions](NATIVE_MAIN.md#样本与评分)
 
-| 模型 | 原洞 MAE | 局部 LPIPS | 逐像素平均 CIEDE2000 | 平均 Lab 的 CIEDE2000 | 局部 DISTS |
+| Model | Original-hole MAE | Local LPIPS | Mean per-pixel CIEDE2000 | CIEDE2000 of mean Lab | Local DISTS |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | LaMa | 0.0387 | 0.0685 | 4.1787 | 0.9272 | 0.0570 |
 | MAT | 0.0421 | 0.0773 | 4.4747 | 0.9173 | 0.0595 |
 | PowerPaint v1 | 0.0650 | 0.1482 | 6.9000 | 3.1668 | 0.1234 |
 | SDXL | 0.2709 | 0.4181 | 28.2618 | 26.4494 | 0.2906 |
 
-对同作品和条件配对，区间为按作品重抽 10,000 次的未校正 95% 百分位区间。MAT 与 LaMa 的两个总体差值区间在预设实用幅度 0.01 MAE 与 0.02 LPIPS 内。
+We paired results by artwork and condition. We resampled artworks 10,000 times to obtain unadjusted 95% percentile intervals. Both overall difference intervals for MAT versus LaMa lay within the prespecified practical margins of 0.01 MAE and 0.02 LPIPS.
 
-| 模型减 LaMa | 齐全作品 | MAE 差 [95% CI] | 局部 LPIPS 差 [95% CI] |
+| Model minus LaMa | Artworks with complete conditions | MAE difference [95% CI] | Local LPIPS difference [95% CI] |
 | --- | ---: | ---: | ---: |
 | MAT | 60 | +0.0032 [0.0023, 0.0041] | +0.0088 [0.0066, 0.0110] |
 | PowerPaint v1 | 54 | +0.0263 [0.0221, 0.0310] | +0.0797 [0.0625, 0.0990] |
 | SDXL | 60 | +0.2480 [0.2035, 0.2956] | +0.3695 [0.3304, 0.4104] |
 
-| 组别 | MAT 减 LaMa MAE | PowerPaint 减 LaMa MAE | SDXL 减 LaMa MAE |
+| Group | MAT minus LaMa MAE | PowerPaint minus LaMa MAE | SDXL minus LaMa MAE |
 | --- | ---: | ---: | ---: |
-| 画布油画 | +0.0023 [0.0012, 0.0035] | +0.0215 [0.0165, 0.0274] | +0.2286 [0.1638, 0.3032] |
-| 木质基底油画 | +0.0035 [0.0018, 0.0058] | +0.0318 [0.0238, 0.0409] | +0.3447 [0.2554, 0.4367] |
-| 纸本水彩 | +0.0022 [0.0010, 0.0036] | +0.0312 [0.0220, 0.0422] | +0.2059 [0.1290, 0.2944] |
-| 纸本水墨 | +0.0045 [0.0023, 0.0071] | +0.0210 [0.0134, 0.0295] | +0.2129 [0.1185, 0.3211] |
+| Oil on canvas | +0.0023 [0.0012, 0.0035] | +0.0215 [0.0165, 0.0274] | +0.2286 [0.1638, 0.3032] |
+| Oil on wood | +0.0035 [0.0018, 0.0058] | +0.0318 [0.0238, 0.0409] | +0.3447 [0.2554, 0.4367] |
+| Watercolor on paper | +0.0022 [0.0010, 0.0036] | +0.0312 [0.0220, 0.0422] | +0.2059 [0.1290, 0.2944] |
+| Ink on paper | +0.0045 [0.0023, 0.0071] | +0.0210 [0.0134, 0.0295] | +0.2129 [0.1185, 0.3211] |
 
-MAT 和 SDXL 配对均为每组 15 幅。含 PowerPaint 的配对按 13、12、15、14 幅计。SDXL 相对 LaMa 的 MAE 差在四组均为正。克利夫兰水彩相对画布的该差值为 −0.1303 [−0.2562, −0.0039]，芝加哥为 −0.0228 [−0.1303, 0.0877]。芝加哥的组间区间包括零。组别同时关联作品题材、年代与成像特征。
+The MAT and SDXL paired comparisons each used 15 artworks per group. The PowerPaint paired comparisons used 13, 12, 15, and 14 artworks, respectively. The SDXL minus LaMa MAE difference was positive in all four groups. The contrast in this difference between watercolors and oils on canvas was −0.1303 [−0.2562, −0.0039] in Cleveland and −0.0228 [−0.1303, 0.0877] in Chicago. The between-group interval for Chicago included zero. Group membership was also associated with artwork subject, period, and imaging characteristics.
 
-| 程序条件 | 共同作品 | LaMa MAE | MAT MAE | PowerPaint MAE | SDXL MAE |
+| Procedural condition | Common artworks | LaMa MAE | MAT MAE | PowerPaint MAE | SDXL MAE |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 裂缝 1% | 58 | 0.0302 | 0.0314 | 0.0514 | 0.3003 |
-| 裂缝 5% | 58 | 0.0377 | 0.0417 | 0.0711 | 0.2670 |
-| 小片剥落 1% | 58 | 0.0312 | 0.0315 | 0.0500 | 0.2864 |
-| 小片剥落 5% | 58 | 0.0362 | 0.0391 | 0.0620 | 0.2823 |
-| 广片缺失 1% | 58 | 0.0404 | 0.0431 | 0.0628 | 0.2694 |
-| 广片缺失 5% | 60 | 0.0477 | 0.0558 | 0.0956 | 0.2954 |
+| Crack 1% | 58 | 0.0302 | 0.0314 | 0.0514 | 0.3003 |
+| Crack 5% | 58 | 0.0377 | 0.0417 | 0.0711 | 0.2670 |
+| Small flaking 1% | 58 | 0.0312 | 0.0315 | 0.0500 | 0.2864 |
+| Small flaking 5% | 58 | 0.0362 | 0.0391 | 0.0620 | 0.2823 |
+| Contiguous loss 1% | 58 | 0.0404 | 0.0431 | 0.0628 | 0.2694 |
+| Contiguous loss 5% | 60 | 0.0477 | 0.0558 | 0.0956 | 0.2954 |
 
-## 敏感性与运行核验
+## Sensitivity analyses and run verification
 
-当 LaMa 和 MAT 接收原掩码输入时，54 幅完整作品的 MAE 依次为 LaMa 0.0325、MAT 0.0334、PowerPaint 0.0650 和 SDXL 0.2709。各自用全部 60 幅配对，扩张相对原掩码使 LaMa 的 MAE 增加 0.0058 [0.0047, 0.0070]，MAT 增加 0.0081 [0.0066, 0.0097]。排除贴在卡纸上的 `aic-114337` 后，三个候选模型相对 LaMa 的总体 MAE 差依次为 +0.0031、+0.0265、+0.2480，使用 59、53、59 幅。两项敏感性均保留 MAE 排序。
+When LaMa and MAT received the original masks as input, MAE over the 54 complete artworks was 0.0325 for LaMa, 0.0334 for MAT, 0.0650 for PowerPaint, and 0.2709 for SDXL. In each paired comparison over all 60 artworks, expanded masks increased MAE relative to the original masks by 0.0058 [0.0047, 0.0070] for LaMa and 0.0081 [0.0066, 0.0097] for MAT. After we excluded the card-mounted artwork `aic-114337`, the overall MAE differences for the three candidate models versus LaMa were +0.0031, +0.0265, and +0.2480, using 59, 53, and 59 artworks, respectively. The MAE ranking held in both sensitivity analyses.
 
-RTX 3090 上的推理窗口为 2026-11-21 01:54:35.368 至 02:21:14.699 UTC。1,440 个主比较和 720 个原掩码敏感性条件全部执行，核验 2,150 个输出及 10 个安全拦截。逐图复算原洞 MAE，确认输入计划、掩码和输出哈希匹配，原洞外像素逐图一致。九项掩码对齐和填色回归测试通过。
+The inference window on the RTX 3090 ran from 2026-11-21 01:54:35.368 to 02:21:14.699 UTC. All 1,440 primary comparison conditions and 720 original-mask sensitivity conditions were run. We verified 2,150 outputs and 10 safety blocks. We recalculated original-hole MAE for each image, confirmed that input plans, masks, and output hashes matched, and verified that pixels outside the original holes were identical in each image. All nine regression tests for mask alignment and prefill passed.
 
-来源资料在服务器数据盘项目的 `data/aic-replication-20261121/`，包含冻结快照、候选顺序、图像、逐件核验日志和作品清单。模型输出与分数在 `runs/aic-replication-20261121/`，运行日志在 `logs/aic-replication-20261121/`。
+Source materials are under `data/aic-replication-20261121/` in the project directory on the server data disk, including the frozen snapshot, candidate order, images, object-by-object verification logs, and artwork manifest. Model outputs and scores are in `runs/aic-replication-20261121/`, and run logs are in `logs/aic-replication-20261121/`.
 
-| 汇总文件（相对运行目录） | SHA-256 |
+| Summary file (relative to the run directory) | SHA-256 |
 | --- | --- |
 | `diagnostics/aic-summary.json` | `e0f6189a59731a47227aa4b96da8aec32cfd2c47bd92fd365e70e48f203394d0` |
 | `diagnostics/mounted-paper-check.json` | `b53b82d5b3a94d26e39abe8cd3dd371a220a527b1015de045bf099b86c17e48f` |
